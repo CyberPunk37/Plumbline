@@ -1,6 +1,6 @@
 # Plumbline 權限說明
 
-> 版本:階段 0 草案(2026-12-06)。本文件同時是 CI 的權限白名單來源:`manifest.json` 中出現本文件未列出的權限,CI 應失敗(M1 實作)。
+> 版本:階段 0(2026-12-06 核准並修訂)。本文件同時是 CI 的權限白名單來源:`manifest.json` 中出現本文件未列出的權限,CI 應失敗(M1 實作)。
 > API 依據見 [chrome-api-notes.md](./chrome-api-notes.md)。
 
 ## 原則
@@ -17,12 +17,12 @@
 | `activeTab` | 必要 | 無 | 使用者點擊工具列按鈕 | 取得當前分頁 URL 與暫時主機權限,讓 `scripting` 能注入掃描腳本 | M1 |
 | `scripting` | 必要 | 無 | 安裝時 | 對當前分頁 `executeScript` 注入 content script | M1 |
 | `storage` | 必要 | 無 | 安裝時 | `storage.session` 暫存掃描結果、`storage.local` 存使用者設定 | M1 |
-| `webRequest` | 選用 | 無 | 使用者在 popup / report 按「進階網路觀察」 | 非阻斷觀察請求(onBeforeRequest、onResponseStarted、onCompleted、onErrorOccurred) | M4 |
-| `cookies` | 選用 | 無(但需搭配主機權限才有作用) | 同上,或按「完整 Cookie 清單」 | 讀取含 HttpOnly、第三方、分割 cookie 的清單與屬性 | M4 |
-| `https://*/*`、`http://*/*` | 選用主機權限 | 有(主機權限警告) | 同上 | 讓 webRequest 看見第三方子資源(需同時擁有請求 URL 與 initiator 權限)、讓 cookies API 讀第三方 cookie | M4 |
-| `management` | 選用 | 有:「Manage your apps, extensions, and themes」 | 使用者按「稽核已安裝擴充」 | `getAll()`、`getPermissionWarningsById()` 盤點擴充與權限 | M5 |
+| `webRequest` | 選用(M4 才加入 manifest) | 無 | 使用者在 popup / report 按「進階網路觀察」 | 非阻斷觀察請求(onBeforeRequest、onResponseStarted、onCompleted、onErrorOccurred) | M4 |
+| `cookies` | 選用(M4 才加入 manifest) | 無(但需搭配主機權限才有作用) | 同上,或按「完整 Cookie 清單」 | 讀取含 HttpOnly、第三方、分割 cookie 的清單與屬性 | M4 |
+| `https://*/*`、`http://*/*` | 選用主機權限 | 請求時顯示,安裝時無 | 同上 | 讓 webRequest 看見第三方子資源(需同時擁有請求 URL 與 initiator 權限)、讓 cookies API 讀第三方 cookie | M4 |
+| `management` | 選用 | 請求時顯示「Manage your apps, extensions, and themes」,安裝時無 | 使用者按「稽核已安裝擴充」 | `getAll()`、`getPermissionWarningsById()` 盤點擴充與權限 | M5 |
 
-**明確不申請**:`tabs`(activeTab 已提供當前分頁 URL)、`webNavigation`、`declarativeNetRequest`(禁止攔截)、`webRequestBlocking`(MV3 只給政策安裝)、`<all_urls>` 作為必要權限、`unlimitedStorage`、`debugger`、`downloads`(匯出以 `<a download>` + Blob 完成,**[待驗證]** M3 實測擴充頁面是否可行)、`web_accessible_resources`(會讓網站偵測到擴充)。
+**明確不申請**:`tabs`(activeTab 已提供當前分頁 URL)、`webNavigation`、`declarativeNetRequest`(禁止攔截)、`webRequestBlocking`(MV3 只給政策安裝)、`<all_urls>` 作為必要權限、`unlimitedStorage`、`debugger`、`downloads`(匯出以 `<a download>` + Blob 完成,**[待驗證]** chrome-api-notes V10)、`web_accessible_resources`(會讓網站偵測到擴充)。
 
 ## 逐項說明
 
@@ -36,7 +36,8 @@
 - **用途**:`chrome.scripting.executeScript` 在 ISOLATED world 注入 content script,掃描 DOM 與腳本。
 - **何時請求**:安裝時,無警告。單獨存在時沒有任何主機存取能力,必須搭配 activeTab 或主機權限。
 - **為何不能更小**:替代方案是在 manifest 宣告 `content_scripts`,但那需要靜態 `matches` 主機權限,會在每個網站自動執行,權限更大。
-- **不使用**:MAIN world 注入(會修改頁面執行環境;是否採用待你決定)、`registerContentScripts`(會持續自動注入)。
+- **不使用**:MAIN world 注入(已定案不採用,會修改頁面執行環境)、`registerContentScripts`(會持續自動注入)。
+- **待驗證**:activeTab 注入是否涵蓋子框架與跨網域 iframe(chrome-api-notes V7)。
 
 ### storage(必要)
 - **用途**:`storage.session` 保存單次掃描的暫存資料(SW 可能被終止,不能只放記憶體);`storage.local` 只存設定與使用者明確要求保存的報告。
@@ -47,13 +48,13 @@
 - **用途**:觀察頁面載入過程的所有請求,列出第三方網域、請求類型、狀態碼、Set-Cookie 是否存在、資料是否疑似經 URL 參數外送。只用非阻斷監聽,不使用 `blocking`、不修改請求。
 - **何時請求**:使用者在 UI 按下「進階網路觀察」時,與主機權限一起請求;授權後由使用者按「重新載入並觀察」。
 - **為何不能更小**:Performance Resource Timing 只能看到成功載入的資源 URL,看不到被重新導向的目的地、失敗請求、回應標頭;webRequest 是唯一非阻斷的官方觀察介面。
-- **注意**:`extraHeaders` 會影響效能,只在需要讀 Set-Cookie 時、且只對進階模式啟用。
+- **注意**:`extraHeaders` 會影響效能,只在需要讀 Set-Cookie 時、且只對完整觀察模式啟用。
 
 ### cookies(選用)
 - **用途**:讀取 cookie 清單與屬性(HttpOnly、Secure、SameSite、到期、分割 key)。只呼叫 `getAll` / `getAllCookieStores`,**不呼叫 `set` / `remove`**。
-- **何時請求**:進階模式。基本模式改用 content script 讀 `document.cookie`(只看得到非 HttpOnly 第一方 cookie)。
+- **何時請求**:完整觀察模式。受限模式改用 content script 讀 `document.cookie`(只看得到非 HttpOnly 第一方 cookie)。
 - **為何不能更小**:`getAll` 只回傳擁有主機權限的網域;沒有替代 API 能讀 HttpOnly cookie。
-- **待驗證**:activeTab 是否足以讓 cookies API 讀當前網域,若可以,基本模式可改用 cookies API 取得當前網域的完整清單,M2 實測後更新本文件。
+- **待驗證**:activeTab 是否足以讓 cookies API 讀當前網域(chrome-api-notes V1,M4 實測)。若可以,Cookie 清單可以只請求 `cookies` 而不需主機萬用字元,屆時更新本文件。
 
 ### optional_host_permissions:`https://*/*`、`http://*/*`(選用)
 - **用途**:webRequest 觀察第三方子資源時需要「請求 URL 與 initiator」兩者的主機權限;cookies API 讀第三方 cookie 也需要。
@@ -73,18 +74,18 @@
 ```json
 {
   "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "default_locale": "zh_TW",
   "permissions": ["activeTab", "scripting", "storage"],
-  "optional_permissions": [],
-  "optional_host_permissions": [],
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self'"
   }
 }
 ```
 
-M1 只放必要權限。`webRequest`、`cookies` 與主機萬用字元在 M4 加入 `optional_*`,`management` 在 M5 加入,符合「不為未來功能預先申請」。**[待驗證]** `frame-ancestors` 在擴充頁面 CSP 中的效果,M1 實測。
+**已定案(2026-12-06)**:M1 只放必要權限,不宣告任何 `optional_*` 鍵。`webRequest`、`cookies` 與主機萬用字元在 M4 加入,`management` 在 M5 加入,以 CLAUDE.md「不得為未來功能預先申請權限」為準。
 
-> 註:你在階段 1 描述中寫「其餘列為 optional」。依 CLAUDE.md「不得為未來功能預先申請權限」,建議 M1 的 optional 清單先留空,等實作對應功能時才加入。請在核准計畫時確認。
+上面的 CSP 是起點。`frame-ancestors`、`require-trusted-types-for 'script'`、`default-src 'self'` 對擴充頁面的實際影響在 M1 實測並記錄(chrome-api-notes V8),依結果調整。
 
 ## 手動驗證權限警告的方法
 
