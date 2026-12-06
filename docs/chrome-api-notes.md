@@ -115,6 +115,53 @@
 | V5 | MV3 下使用者在擴充選單限制網站存取時,`optional_host_permissions` 與 activeTab 的互動 | M4 | 授予萬用主機權限後,在擴充選單把存取改為「點擊時」;`permissions.contains()` 與 webRequest 實際可見範圍一致即為「可依賴 contains()」 | 不一致:改以實際收到的事件判斷觀察範圍,並在報告揭露 | 未測 |
 | V6 | Resource Timing 緩衝區上限(預設筆數)與超過時是否截斷 | M2 | fixture 頁載入超過預設上限的資源(規格預設建議 250 筆,以 Chrome 實測為準):`getEntriesByType('resource').length` 停在上限即為「會截斷」;同時確認 ISOLATED world 能否收到 `resourcetimingbufferfull` 事件、頁面呼叫 `clearResourceTimings()` 或 `setResourceTimingBufferSize()` 對結果的影響。Plumbline 自己不呼叫這些方法(會改變頁面狀態) | 會截斷:受限模式的第三方清單可能不完整,報告的「掃描範圍與限制」必須寫出「資源紀錄達到上限 N 筆,之後載入的資源未列入」;筆數等於上限時顯示警示 | 未測 |
 | V7 | activeTab 的注入是否涵蓋子框架與跨網域 iframe | M2 | fixture 頁含同源 iframe、跨網域 iframe、巢狀 iframe、`about:blank` / `srcdoc` iframe;分別以 `allFrames: true` 與指定 `frameIds` 呼叫 `executeScript`,記錄每個框架是注入成功、被略過,還是回傳錯誤 | 涵蓋跨網域:受限模式可掃描 iframe 內容。不涵蓋:只掃主框架與可注入的框架,iframe 僅列出 `src`,並在報告列出「未掃描的框架」清單 | 未測 |
-| V8 | 擴充頁面 CSP 中 `frame-ancestors`、`require-trusted-types-for 'script'`、`default-src 'self'` 的實際效果 | M1 | 分別加入各指令後載入擴充:manifest 是否被接受、popup 與 report 頁是否正常、違規時 DevTools 是否回報;`require-trusted-types-for` 下刻意指派 `innerHTML` 字串應拋出 TypeError | 有效:寫入 manifest 並在 threat-model R1 標為已落地。被拒絕或無效:移除該指令,改以 lint 規則與測試防護,並記錄原因 | 未測 |
-| V9 | `externally_connectable` 設為空清單是否能封閉外部訊息 | M1 | 從另一個測試擴充與一般網頁呼叫 `runtime.sendMessage(PlumblineId, …)`:均失敗即為「已封閉」 | 無效:改為不宣告該鍵,並確認預設行為(其他擴充可傳訊)下不註冊任何 external 監聽器 | 未測 |
+| V8 | 擴充頁面 CSP 中 `frame-ancestors`、`require-trusted-types-for 'script'`、`default-src 'self'` 的實際效果 | M1 | 分別加入各指令後載入擴充:manifest 是否被接受、popup 與 report 頁是否正常、違規時 DevTools 是否回報;`require-trusted-types-for` 下刻意指派 `innerHTML` 字串應拋出 TypeError | 有效:寫入 manifest 並在 threat-model R1 標為已落地。被拒絕或無效:移除該指令,改以 lint 規則與測試防護,並記錄原因 | **已測,見下方「V8 實測結果」** |
+| V9 | `externally_connectable` 設為空清單是否能封閉外部訊息 | M1 | 從另一個測試擴充與一般網頁呼叫 `runtime.sendMessage(PlumblineId, …)`:均失敗即為「已封閉」 | 無效:改為不宣告該鍵,並確認預設行為(其他擴充可傳訊)下不註冊任何 external 監聽器 | **已測,見下方「V9 實測結果」** |
 | V10 | 擴充頁面以 `<a download>` + Blob 匯出檔案是否可行(不申請 `downloads`) | M3 | report 頁點擊匯出後,檔案以指定檔名存到下載資料夾 | 不可行:與你討論是否加入 `downloads` 選用權限 | 未測 |
+
+### V8 實測結果:擴充頁面 CSP(2026-12-06)
+
+- **環境**:Chromium 158.0.8127.88(Playwright 內建,headless,Linux),以 `--load-extension` 載入 `dist/` 的變體;popup 頁面以分頁方式開啟(`chrome-extension://<id>/ui/popup/index.html`)。**尚未在正式版 Chrome 與實際點擊工具列的 popup 中確認**,列為階段 1 的手動驗證項目。
+- **方法**:每個變體只改 manifest 的 `content_security_policy.extension_pages`,載入後確認 popup 是否顯示「Plumbline 已啟動」,再從頁面內嘗試各種違規操作。
+
+| 變體 | manifest 是否被接受 | popup 是否正常 | 觀察到的效果 |
+|---|---|---|---|
+| 不設定 CSP(Chrome 預設) | 是 | 是 | inline script 被擋、字串 `setTimeout` 被擋。**對外 `fetch` 沒有被 CSP 擋下**:請求已送出,只是回應被 CORS 拒絕。對外圖片也沒有被 CSP 擋下 |
+| `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self'` | 是 | 是 | 對外 `fetch` 被 `connect-src` 擋下(主控台:Refused to connect);對外圖片被 `default-src` 擋下;inline script 與字串 `setTimeout` 被擋 |
+| 上列加 `frame-ancestors 'none'` | 是 | 是 | **看不出差異**。一般網頁嵌入擴充頁面的 iframe 本來就會被擋,因為 Plumbline 沒有宣告 `web_accessible_resources` |
+| 上列加 `require-trusted-types-for 'script'` | 是 | 是 | 指派字串給 `innerHTML` 拋出 `TypeError`;建立 `<script>` 並設定 `textContent` 也拋出 `TypeError`;字串 `setTimeout` 拋出 `TypeError` |
+| 再加 `trusted-types 'none'` | 是 | 是 | 同上,且頁面無法建立任何 Trusted Types policy 來繞過 |
+
+**結論與定案**
+
+1. `default-src 'self'` 與 `connect-src 'self'` **有實際效果**:Chrome 預設的擴充頁面 CSP 不會阻止對外連線,加上後才會擋下。保留。
+2. `require-trusted-types-for 'script'; trusted-types 'none'` **有效且不影響現有頁面**(頁面只用 `textContent`)。寫入 manifest,作為 lint 規則之外的第二道防線(threat-model R1)。
+3. `frame-ancestors` **不寫入**:被接受但觀察不到效果,防護已由「不宣告 `web_accessible_resources`」提供,而 `check:manifest` 會禁止該鍵。
+4. 定案的 CSP:`default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'`。`npm run check:manifest` 會檢查這些指令都存在。
+5. 限制:以上探測是透過自動化工具在頁面內執行程式碼完成的,`eval()` 本身無法用這種方式可靠測試(工具會繞過 CSP),所以改測字串 `setTimeout`。
+
+### V9 實測結果:`externally_connectable`(2026-12-06)
+
+- **環境**:同 V8。另外載入一個測試用擴充,由它的 service worker 呼叫 `chrome.runtime.sendMessage(<Plumbline id>, …)`;並從一般網頁(`http://127.0.0.1`)檢查 `chrome.runtime.sendMessage` 是否存在。
+- 為了分辨效果,另外做了「刻意在 Plumbline 加上 `onMessageExternal` 監聽器」的變體(只用於測試,不在產品中)。
+
+| 變體 | 其他擴充傳訊結果 | 一般網頁 |
+|---|---|---|
+| 不宣告該鍵,沒有 external 監聽器(原草案) | 失敗:Receiving end does not exist | 沒有 `chrome.runtime.sendMessage` |
+| 不宣告該鍵,**有** external 監聽器 | **成功收到回應**(Chrome 預設允許其他擴充傳訊) | 沒有 `chrome.runtime.sendMessage` |
+| `{ "ids": [], "matches": [] }`,有 external 監聽器 | 失敗:Receiving end does not exist | 沒有 `chrome.runtime.sendMessage` |
+| `{ "ids": [] }`,有 external 監聽器 | 失敗:Receiving end does not exist | 沒有 `chrome.runtime.sendMessage` |
+| `{ "ids": [""] }` | 擴充無法載入 | 不適用 |
+
+**結論與定案**
+
+1. 空的 `ids` 清單**有效**:即使日後不小心加了 external 監聽器,其他擴充也無法傳訊進來。
+2. manifest 採用 `"externally_connectable": { "ids": [] }`;不寫 `matches`,所以任何網頁都不能連線。`check:manifest` 會檢查它必須完全等於這個值。
+3. 另外以 ESLint 禁止使用 `onMessageExternal` 與 `onConnectExternal`(threat-model C5),兩道防線並存。
+
+### 階段 1 順帶確認的行為(同一環境)
+
+- 在測試變體中暫時加入 `http://127.0.0.1/*` 主機權限後,「測試此頁連線」的流程成立:service worker 注入 `content.js`,內容腳本回報,頁面 DOM 沒有變化。**activeTab 由實際點擊工具列授權的流程無法在自動化環境中觸發,需手動驗證。**
+- 對擴充自己的頁面注入會失敗,popup 顯示「無法在此頁執行」。
+- 內容腳本送出的 `popup/ping` 指令被 service worker 忽略(只接受來自擴充頁面的指令)。
+- Chrome 語系為 `zh-TW` 時顯示繁體中文,`en-US` 時顯示英文。

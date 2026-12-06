@@ -1,6 +1,6 @@
 # Plumbline 實作計畫
 
-> 版本:階段 0(2026-12-06 核准並修訂)。
+> 版本:階段 1(2026-12-06)。M0 已完成;M1 已實作,待專案負責人手動驗證。
 > 相關文件:[threat-model.md](./threat-model.md)、[permissions.md](./permissions.md)、[chrome-api-notes.md](./chrome-api-notes.md)、[prior-art-privacy-badger.md](./prior-art-privacy-badger.md)
 
 ## 共通驗收標準(每個里程碑都適用)
@@ -23,6 +23,15 @@
 - 驗收:你核准計畫並指定 LICENSE。
 
 ### M1 專案骨架(即你描述的階段 1)
+
+> **狀態(2026-12-06)**:已實作。`npm run check` 全部通過;已在 Chromium 158(headless)實測載入、雙語系、CSP(V8)與 `externally_connectable`(V9)。與原計畫的差異:
+> - CSP 依實測加入 `require-trusted-types-for 'script'; trusted-types 'none'`,不加入 `frame-ancestors`。
+> - 加入 `externally_connectable: { "ids": [] }`。
+> - 另外提供 `check:spdx`,並在 popup 加上「測試此頁連線」按鈕,用來驗證 activeTab、注入與訊息通道。
+> - 尚未提供擴充功能圖示(Chrome 會顯示預設圖示),待你提供或指定設計方向。
+> - `THIRD_PARTY_NOTICES.md` 在 M2 加入 Public Suffix List 時建立;目前產物不含任何第三方程式碼或資料。
+> - 待手動驗證:正式版 Chrome 載入、實際點擊工具列的 activeTab 流程、封裝成 .crx 後確認沒有權限警告。
+
 - TypeScript strict、Vite(多入口:background、content、popup、report)、Vitest、ESLint(flat config,含 no-eval、no-implied-eval、no-new-func、禁止 innerHTML 類 API、禁止修改型 Chrome API)、Prettier。
 - npm scripts:`dev`、`build`、`lint`、`typecheck`、`test`,另加 `check:manifest`(權限白名單)與 `check:dist`(產物掃描遠端 URL 與 eval)。
 - `manifest.json`:`permissions: ["activeTab","scripting","storage"]`,不宣告任何 optional 權限;嚴格 CSP;`minimum_chrome_version: "120"`;`default_locale: "zh_TW"`。
