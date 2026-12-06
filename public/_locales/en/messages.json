@@ -1,0 +1,25 @@
+{
+  "extName": { "message": "Plumbline" },
+  "extDescription": {
+    "message": "Checks locally what this site and your installed extensions access and where the data goes. Observes only: never blocks, never uploads."
+  },
+  "actionTitle": { "message": "Plumbline: check this page" },
+  "statusStarting": { "message": "Starting…" },
+  "statusActive": { "message": "Plumbline is running" },
+  "statusError": { "message": "Cannot reach the background service. Reload the extension." },
+  "versionLabel": {
+    "message": "Version $VERSION$",
+    "placeholders": { "version": { "content": "$1" } }
+  },
+  "checkPageButton": { "message": "Test this page" },
+  "checkPageRunning": { "message": "Testing…" },
+  "checkPageOk": { "message": "This page can be scanned: the content script responded." },
+  "checkPageNoTab": { "message": "No active tab found." },
+  "checkPageRestricted": {
+    "message": "Cannot run on this page. Built-in browser pages and the Web Store do not allow extension access."
+  },
+  "checkPageTimeout": {
+    "message": "The content script did not respond. Reload the page and try again."
+  },
+  "localOnlyNote": { "message": "All analysis runs locally. Nothing is uploaded." }
+}
