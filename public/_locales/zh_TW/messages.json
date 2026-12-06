@@ -1,0 +1,23 @@
+{
+  "extName": { "message": "Plumbline" },
+  "extDescription": {
+    "message": "在本機檢查這個網站與已安裝的擴充功能存取了哪些資料、資料送往何處。只觀察,不攔截,不上傳。"
+  },
+  "actionTitle": { "message": "Plumbline:檢查此頁" },
+  "statusStarting": { "message": "正在啟動…" },
+  "statusActive": { "message": "Plumbline 已啟動" },
+  "statusError": { "message": "無法連線到背景服務,請重新載入擴充功能。" },
+  "versionLabel": {
+    "message": "版本 $VERSION$",
+    "placeholders": { "version": { "content": "$1" } }
+  },
+  "checkPageButton": { "message": "測試此頁連線" },
+  "checkPageRunning": { "message": "測試中…" },
+  "checkPageOk": { "message": "此頁可以掃描:內容腳本已回應。" },
+  "checkPageNoTab": { "message": "找不到使用中的分頁。" },
+  "checkPageRestricted": {
+    "message": "無法在此頁執行。瀏覽器內建頁面與線上應用程式商店不允許擴充功能存取。"
+  },
+  "checkPageTimeout": { "message": "內容腳本沒有回應,請重新整理頁面後再試。" },
+  "localOnlyNote": { "message": "所有分析只在本機執行,不會上傳任何資料。" }
+}

@@ -1,0 +1,48 @@
+name: 錯誤回報 / Bug report
+description: 回報 Plumbline 的錯誤行為(安全性漏洞請勿在此回報,見 SECURITY.md)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        安全性漏洞請依 [SECURITY.md](../blob/main/SECURITY.md) 私下回報,不要開公開 issue。
+        貼上報告或截圖前,請先移除網址、cookie、token 等個人資料。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 發生了什麼事
+      description: 實際結果與你預期的結果。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      placeholder: |
+        1. 開啟…
+        2. 點擊…
+    validations:
+      required: true
+  - type: input
+    id: chrome-version
+    attributes:
+      label: Chrome 版本
+      description: 可在 chrome://version 查看。
+    validations:
+      required: true
+  - type: input
+    id: plumbline-version
+    attributes:
+      label: Plumbline 版本或 commit
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 作業系統
+  - type: textarea
+    id: logs
+    attributes:
+      label: 錯誤訊息
+      description: popup 或 service worker 主控台的錯誤訊息(請先移除個人資料)。
+      render: text

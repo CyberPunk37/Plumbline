@@ -1,0 +1,36 @@
+name: 誤報或漏報 / False positive or missed finding
+description: 報告中的發現不正確,或應該被發現的行為沒有出現
+labels: [rules]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        請不要貼上含個人資料的內容。若網站是私人或內部網站,請改用最小的重現範例描述。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 類型
+      options:
+        - 誤報(報告了不該報告的項目)
+        - 漏報(沒有報告應該報告的項目)
+        - 嚴重度或信心等級不合理
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: 規則 ID
+      description: 報告中每個發現都有 ruleId。漏報可留空。
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 證據與說明
+      description: 報告顯示了什麼、你認為正確的結果是什麼、依據為何。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plumbline 版本或 commit 與 Chrome 版本
+    validations:
+      required: true

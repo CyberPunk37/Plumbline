@@ -1,6 +1,6 @@
 # Plumbline 權限說明
 
-> 版本:階段 0(2026-12-06 核准並修訂)。本文件同時是 CI 的權限白名單來源:`manifest.json` 中出現本文件未列出的權限,CI 應失敗(M1 實作)。
+> 版本:階段 1(2026-12-06)。`manifest.json` 的權限由 CI 檢查:出現本文件未記載或未被允許的權限時,CI 會失敗(見「自動檢查」)。
 > API 依據見 [chrome-api-notes.md](./chrome-api-notes.md)。
 
 ## 原則
@@ -69,7 +69,9 @@
 - **為何不能更小**:沒有其他 API 能列出其他擴充與權限;`getSelf` / `getPermissionWarningsByManifest` 不需權限但無法列舉他人。
 - **警告**:Chrome 會顯示「Manage your apps, extensions, and themes」。UI 需說明 Plumbline 只讀不改。
 
-## manifest 草案(M1)
+## manifest(M1 定案)
+
+實際檔案是 `public/manifest.json`,以下為與權限和安全相關的部分:
 
 ```json
 {
@@ -77,15 +79,29 @@
   "minimum_chrome_version": "120",
   "default_locale": "zh_TW",
   "permissions": ["activeTab", "scripting", "storage"],
+  "externally_connectable": { "ids": [] },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self'"
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'"
   }
 }
 ```
 
-**已定案(2026-12-06)**:M1 只放必要權限,不宣告任何 `optional_*` 鍵。`webRequest`、`cookies` 與主機萬用字元在 M4 加入,`management` 在 M5 加入,以 CLAUDE.md「不得為未來功能預先申請權限」為準。
+- **已定案(2026-12-06)**:M1 只放必要權限,不宣告任何 `optional_*` 鍵。`webRequest`、`cookies` 與主機萬用字元在 M4 加入,`management` 在 M5 加入,以 CLAUDE.md「不得為未來功能預先申請權限」為準。
+- CSP 與 `externally_connectable` 的內容依 M1 實測結果定案,細節見 chrome-api-notes 的「V8 實測結果」與「V9 實測結果」。`frame-ancestors` 經實測看不出效果,沒有寫入。
+- 不宣告 `content_scripts`、`web_accessible_resources`、`host_permissions`、`update_url`。
 
-上面的 CSP 是起點。`frame-ancestors`、`require-trusted-types-for 'script'`、`default-src 'self'` 對擴充頁面的實際影響在 M1 實測並記錄(chrome-api-notes V8),依結果調整。
+### 自動檢查
+
+`npm run check:manifest`(CI 會執行)在以下情況失敗:
+
+- `permissions` 不等於 `activeTab`、`scripting`、`storage`,或出現任何 optional / host 權限。
+- 權限沒有記載在本文件。
+- 出現 `content_scripts`、`web_accessible_resources`、`declarative_net_request`、`update_url`、`sandbox`。
+- CSP 缺少上列任一指令,或含有 `unsafe-eval`、`unsafe-inline`、遠端來源。
+- `externally_connectable` 不等於 `{ "ids": [] }`。
+- `package.json` 出現 runtime 相依套件。
+
+新增權限的流程:先在本文件說明用途與理由,再於同一個 PR 更新 `scripts/check-manifest.mjs` 的允許清單與 manifest。
 
 ## 手動驗證權限警告的方法
 

@@ -1,6 +1,6 @@
 # Plumbline 威脅模型
 
-> 版本:階段 0(2026-12-06 核准並修訂)。每個階段結束時更新。API 依據見 [chrome-api-notes.md](./chrome-api-notes.md)。
+> 版本:階段 1(2026-12-06)。每個階段結束時更新。API 依據見 [chrome-api-notes.md](./chrome-api-notes.md)。
 
 ## 1. 範圍與假設
 
@@ -153,6 +153,32 @@
    - 受限模式下:看不到 HttpOnly cookie、回應標頭、失敗或被重新導向的請求。
    - 規則因時間預算未完成的項目。
 4. 固定聲明:報告只描述掃描當下可觀察的證據,沒有發現不代表安全。
+
+## 4.8 對策落地狀態
+
+### 階段 1(M1)已落地
+
+| 對策 | 威脅 | 實作 | 如何驗證 |
+|---|---|---|---|
+| 擴充頁面 CSP,含 Trusted Types | R1、D1、G3 | `public/manifest.json` | 已在 Chromium 實測(chrome-api-notes V8);`check:manifest` |
+| 禁止 HTML 字串注入的 lint 規則 | R1 | `eslint.config.js` | `npm run lint` |
+| 封閉外部訊息通道 | C5 | manifest `externally_connectable: { ids: [] }` 加 lint 禁止 external 監聽器 | 已實測(V9);`check:manifest` |
+| 訊息格式驗證、只接受擴充頁面的指令 | C4 | `src/shared/messages.ts`、`src/background/index.ts` | 單元測試;實測內容腳本偽造的指令被忽略 |
+| 不宣告 `web_accessible_resources` | C2 | `check:manifest` 禁止該鍵 | `check:manifest` |
+| 權限白名單 | P1、P2 | `scripts/check-manifest.mjs` | CI |
+| 禁止修改型 Chrome API;API 只能經抽象層呼叫 | P3 | `eslint.config.js`、`src/shared/browser/` | `npm run lint` |
+| 禁止讀取表單欄位值(lint 部分) | D6 | `eslint.config.js`(`src/content/`) | `npm run lint`;fixture 測試待 M2 |
+| 禁止對外連線 | D1 | CSP `connect-src 'self'`;lint 禁用 `fetch` 等;`check:dist` 掃描遠端網址 | 已實測;CI |
+| 規則只從套件內載入,格式錯誤直接報錯 | G3、G4 | `src/rules/loader.ts` | 單元測試 |
+| 規則與敏感路徑需維護者審查 | G1 | `.github/CODEOWNERS` | 需在 repo 設定中啟用分支保護才會強制(手動) |
+| 零 runtime 相依、鎖定版本、`npm ci` | S1 | `package.json`、`package-lock.json` | `check:manifest` |
+| Actions 釘選 commit SHA、唯讀權限 | S2 | `.github/workflows/ci.yml` | 檢視工作流程檔 |
+| 不混淆、不壓縮、不出 sourcemap | S4 | `vite.config.ts`、`check:dist` | 直接閱讀 `dist/` |
+| Finding 欄位長度與數量上限 | R2 | `src/shared/finding.ts` | 單元測試 |
+
+### 尚未落地
+
+R3、R4、R5(匯出與顯示,M3);C1、C3、C6、G2、D2、D3(掃描與遮罩,M2);P4、D4(M4);D5(M5);F1、F2、F3(M3);G5、S3(M7)。
 
 ## 5. 殘餘風險
 

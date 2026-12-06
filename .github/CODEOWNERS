@@ -1,0 +1,7 @@
+# Changes to these paths affect what Plumbline can access or what it reports,
+# and need maintainer review (docs/threat-model.md G1, P2, S2).
+*                    @CyberPunk37
+/src/rules/          @CyberPunk37
+/public/manifest.json @CyberPunk37
+/scripts/            @CyberPunk37
+/.github/            @CyberPunk37
