@@ -1,0 +1,29 @@
+name: 功能建議 / Feature request
+description: 建議新功能或新的偵測規則
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解決的問題
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建議的做法
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: 專案原則
+      description: Plumbline 不會接受違反以下原則的功能。
+      options:
+        - label: 這個功能只在本機執行,不需要上傳資料或載入遠端程式碼
+          required: true
+        - label: 這個功能只觀察,不攔截或修改請求與頁面
+          required: true
+  - type: textarea
+    id: permissions
+    attributes:
+      label: 是否需要新的權限
+      description: 若需要,請說明是哪個權限、為何無法用更小的權限達成。
